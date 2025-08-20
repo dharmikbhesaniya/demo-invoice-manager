@@ -8,17 +8,34 @@ const routes: RouteRecordRaw[] = [
   // },
   {
     path: "/",
-    redirect: "/invoices",
-  },
-  {
-    path: "/invoices",
-    name: "InvoiceList",
-    component: () => import("../pages/InvoiceListPage.vue"),
-  },
-  {
-    path: "/invoices/:id",
-    name: "InvoiceEditor",
-    component: () => import("../pages/InvoicePage.vue"),
+    component: () => import("layouts/MainLayout.vue"),
+    children: [
+      {
+        path: "",
+        component: () => import("pages/DashboardPage.vue"),
+        name: "Dashboard",
+      },
+      {
+        path: "/invoices",
+        component: () => import("pages/InvoiceListPage.vue"),
+        name: "InvoiceList",
+      },
+      {
+        path: "/invoice/new",
+        component: () => import("pages/InvoicePage.vue"),
+        name: "NewInvoice",
+      },
+      // {
+      //   path: "/invoice/edit/:id",
+      //   component: () => import("components/invoice/InvoiceEditor.vue"),
+      //   name: "EditInvoice",
+      // },
+      {
+        path: "/templates",
+        component: () => import("pages/TemplatesPage.vue"),
+        name: "Templates",
+      },
+    ],
   },
 
   // Always leave this as last one,
