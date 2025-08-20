@@ -12,6 +12,30 @@ export interface Invoice {
   template_id?: string;
   created_at?: string;
   updated_at?: string;
+
+  // Optional customer details
+  customer_email?: string;
+  customer_phone?: string;
+
+  // Optional financial fields
+  tax_amount?: number;
+  discount_amount?: number;
+  po_number?: string;
+
+  // Optional bank details
+  bank_name?: string;
+  account_number?: string;
+  routing_number?: string;
+  swift_code?: string;
+  iban?: string;
+  account_holder?: string;
+
+  // Optional company details
+  company_address?: string;
+  company_phone?: string;
+  company_email?: string;
+  company_website?: string;
+  payment_methods?: string[];
 }
 
 export interface InvoiceItem {

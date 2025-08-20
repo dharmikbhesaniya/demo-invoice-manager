@@ -128,12 +128,109 @@ const loadCustomTemplateContent = async (template: any) => {
   }
 };
 
+// Handle conditional sections with proper parsing
+const handleConditionals = (template: string, data: any) => {
+  let result = template;
+
+  // Handle {{#if variable}} syntax
+  const ifPattern = /\{\{#if\s+(\w+)\}\}([\s\S]*?)\{\{\/if\}\}/g;
+
+  result = result.replace(ifPattern, (match, variableName, content) => {
+    const value = data[variableName];
+    // Show content only if value exists and is not empty
+    if (
+      value &&
+      value !== "" &&
+      value !== "0" &&
+      value !== 0 &&
+      value !== "undefined" &&
+      value !== null
+    ) {
+      // Process nested conditionals within this block
+      return handleConditionals(content, data);
+    }
+    return ""; // Hide the content if condition is false
+  });
+
+  // Handle {{#each array}} syntax
+  const eachPattern = /\{\{#each\s+(\w+)\}\}([\s\S]*?)\{\{\/each\}\}/g;
+
+  result = result.replace(eachPattern, (match, arrayName, itemTemplate) => {
+    const array = data[arrayName];
+    if (Array.isArray(array) && array.length > 0) {
+      return array
+        .map((item, index) => {
+          let itemHtml = itemTemplate;
+
+          // Handle object properties
+          if (typeof item === "object") {
+            Object.keys(item).forEach((key) => {
+              const regex = new RegExp(`\\{\\{${key}\\}\\}`, "g");
+              itemHtml = itemHtml.replace(regex, String(item[key] || ""));
+            });
+          } else {
+            // Replace {{this}} with the item value for simple arrays
+            itemHtml = itemHtml.replace(/\{\{this\}\}/g, String(item));
+          }
+
+          return itemHtml;
+        })
+        .join("");
+    }
+    return ""; // Hide if array is empty or doesn't exist
+  });
+
+  return result;
+};
+
+// Handle different item array syntaxes
+const handleItemsArray = (template: string, items: any[]) => {
+  let result = template;
+
+  // Handle {{#each items}} syntax (Handlebars)
+  const handlebarsMatch = result.match(
+    /\{\{#each\s+items\}\}([\s\S]*?)\{\{\/each\}\}/g
+  );
+  if (handlebarsMatch) {
+    handlebarsMatch.forEach((match) => {
+      const itemTemplate = match
+        .replace(/\{\{#each\s+items\}\}/, "")
+        .replace(/\{\{\/each\}\}/, "");
+      const renderedItems = items
+        .map((item) => {
+          let itemHtml = itemTemplate;
+          itemHtml = itemHtml.replace(/\{\{name\}\}/g, item.name || "");
+          itemHtml = itemHtml.replace(
+            /\{\{quantity\}\}/g,
+            String(item.quantity || 0)
+          );
+          itemHtml = itemHtml.replace(
+            /\{\{price\}\}/g,
+            formatCurrency(item.price || 0)
+          );
+          itemHtml = itemHtml.replace(
+            /\{\{total\}\}/g,
+            formatCurrency(item.total || 0)
+          );
+          return itemHtml;
+        })
+        .join("");
+      result = result.replace(match, renderedItems);
+    });
+  }
+
+  return result;
+};
+
 // Render custom template with invoice data
 const renderCustomTemplate = () => {
   if (!customTemplateContent.value) return "";
 
   let rendered = customTemplateContent.value;
   const inv = invoice.value;
+
+  console.log("Starting template rendering...");
+  console.log("Original template length:", rendered.length);
 
   // Prepare data for template replacement
   const templateData = {
@@ -154,140 +251,110 @@ const renderCustomTemplate = () => {
     // Calculated fields
     due_date: calculateDueDate(inv.invoice_date),
     current_date: new Date().toLocaleDateString(),
-    tax_amount: formatCurrency(0), // You can calculate tax if needed
-    discount_amount: formatCurrency(0),
 
-    // Company details (you can expand this)
-    company_address: "123 Business Street, City, State 12345",
-    company_phone: "+1 (555) 123-4567",
-    company_email: "info@company.com",
+    // Conditional fields with actual empty checks
+    customer_email:
+      inv.customer_email && inv.customer_email.trim() !== ""
+        ? inv.customer_email
+        : "",
+    customer_phone:
+      inv.customer_phone && inv.customer_phone.trim() !== ""
+        ? inv.customer_phone
+        : "",
+    po_number:
+      inv.po_number && inv.po_number.trim() !== "" ? inv.po_number : "",
+    tax_amount:
+      inv.tax_amount && inv.tax_amount > 0
+        ? formatCurrency(inv.tax_amount)
+        : "",
+    discount_amount:
+      inv.discount_amount && inv.discount_amount > 0
+        ? formatCurrency(inv.discount_amount)
+        : "",
+
+    // Bank details - only if they exist
+    bank_name:
+      inv.bank_name && inv.bank_name.trim() !== "" ? inv.bank_name : "",
+    account_number:
+      inv.account_number && inv.account_number.trim() !== ""
+        ? inv.account_number
+        : "",
+    routing_number:
+      inv.routing_number && inv.routing_number.trim() !== ""
+        ? inv.routing_number
+        : "",
+    swift_code:
+      inv.swift_code && inv.swift_code.trim() !== "" ? inv.swift_code : "",
+    iban: inv.iban && inv.iban.trim() !== "" ? inv.iban : "",
+    account_holder:
+      inv.account_holder && inv.account_holder.trim() !== ""
+        ? inv.account_holder
+        : "",
+
+    // Company details
+    company_address:
+      inv.company_address || "123 Business Street, City, State 12345",
+    company_phone: inv.company_phone || "+1 (555) 123-4567",
+    company_email: inv.company_email || "info@company.com",
+    company_website:
+      inv.company_website && inv.company_website.trim() !== ""
+        ? inv.company_website
+        : "",
+
+    // Payment methods
+    payment_methods:
+      Array.isArray(inv.payment_methods) && inv.payment_methods.length > 0
+        ? inv.payment_methods
+        : [],
+
+    // Items array
+    items: inv.items || [],
   };
 
-  // Replace template variables - Handle different template syntaxes
+  console.log("Template data prepared:", Object.keys(templateData));
+
+  // STEP 1: Handle conditionals FIRST
+  rendered = handleConditionals(rendered, templateData);
+  console.log("After conditionals processed");
+
+  // STEP 2: Handle items array
+  rendered = handleItemsArray(rendered, templateData.items);
+  console.log("After items array processed");
+
+  // STEP 3: Replace remaining template variables
   Object.entries(templateData).forEach(([key, value]) => {
-    // Handle {{variable}} syntax (Handlebars/Mustache)
-    rendered = rendered.replace(
-      new RegExp(`{{\\s*${key}\\s*}}`, "g"),
-      String(value)
-    );
+    if (key !== "items" && key !== "payment_methods") {
+      // Skip arrays, they're handled separately
+      // Handle {{variable}} syntax (Handlebars/Mustache)
+      const regex1 = new RegExp("\\{\\{\\s*" + key + "\\s*\\}\\}", "g");
+      rendered = rendered.replace(regex1, String(value));
 
-    // Handle {{ variable }} syntax (Vue-like)
-    rendered = rendered.replace(
-      new RegExp(`{{\\s*invoice\\.${key}\\s*}}`, "g"),
-      String(value)
-    );
-
-    // Handle ${{variable}} syntax
-    rendered = rendered.replace(
-      new RegExp("\\$\\{\\{\\s*" + key + "\\s*\\}\\}", "g"),
-      String(value)
-    );
+      // Handle {{ invoice.variable }} syntax (Vue-like)
+      const regex2 = new RegExp(
+        "\\{\\{\\s*invoice\\." + key + "\\s*\\}\\}",
+        "g"
+      );
+      rendered = rendered.replace(regex2, String(value));
+    }
   });
 
-  // Handle items array - Multiple syntaxes
-  rendered = handleItemsArray(rendered, inv.items || []);
-
-  // Handle conditional sections
-  rendered = handleConditionals(rendered, templateData);
+  console.log("After variable replacement");
 
   // If it's a Vue template, extract only the template section
   if (selectedTemplate.value?.template_type === "vue") {
     const templateMatch = rendered.match(/<template>([\s\S]*?)<\/template>/);
     if (templateMatch) {
       rendered = templateMatch[1] as string;
+      console.log("Extracted Vue template section");
     }
   }
+
+  console.log("Final rendered template length:", rendered.length);
 
   return rendered;
 };
 
-// Handle different item array syntaxes
-const handleItemsArray = (template: string, items: any[]) => {
-  let result = template;
-
-  // Handle {{#each items}} syntax (Handlebars)
-  const handlebarsMatch = result.match(
-    /{{#each\s+items}}([\s\S]*?){{\/each}}/g
-  );
-  if (handlebarsMatch) {
-    handlebarsMatch.forEach((match) => {
-      const itemTemplate = match
-        .replace(/{{#each\s+items}}/, "")
-        .replace(/{{\/each}}/, "");
-      const renderedItems = items
-        .map((item) => {
-          let itemHtml = itemTemplate;
-          itemHtml = itemHtml.replace(/{{name}}/g, item.name || "");
-          itemHtml = itemHtml.replace(
-            /{{quantity}}/g,
-            String(item.quantity || 0)
-          );
-          itemHtml = itemHtml.replace(
-            /{{price}}/g,
-            formatCurrency(item.price || 0)
-          );
-          itemHtml = itemHtml.replace(
-            /{{total}}/g,
-            formatCurrency(item.total || 0)
-          );
-          return itemHtml;
-        })
-        .join("");
-      result = result.replace(match, renderedItems);
-    });
-  }
-
-  // Handle Vue v-for syntax (for Vue templates)
-  const vueForMatch = result.match(
-    /v-for="[^"]*"\s+[^>]*>([\s\S]*?)<\/[^>]+>/g
-  );
-  if (vueForMatch) {
-    vueForMatch.forEach((match) => {
-      const renderedItems = items
-        .map((item) => {
-          let itemHtml = match;
-          itemHtml = itemHtml.replace(/item\.name/g, item.name || "");
-          itemHtml = itemHtml.replace(
-            /item\.quantity/g,
-            String(item.quantity || 0)
-          );
-          itemHtml = itemHtml.replace(
-            /item\.price/g,
-            formatCurrency(item.price || 0)
-          );
-          itemHtml = itemHtml.replace(
-            /item\.total/g,
-            formatCurrency(item.total || 0)
-          );
-          return itemHtml;
-        })
-        .join("");
-      result = result.replace(match, renderedItems);
-    });
-  }
-
-  return result;
-};
-
-// Handle conditional sections
-const handleConditionals = (template: string, data: any) => {
-  let result = template;
-
-  // Handle {{#if variable}} syntax
-  const conditionals = [
-    { key: "additional_notes", value: data.additional_notes },
-    { key: "terms_conditions", value: data.terms_conditions },
-  ];
-
-  conditionals.forEach(({ key, value }) => {
-    const ifRegex = new RegExp(`{{#if\\s+${key}}}([\\s\\S]*?){{\/if}}`, "g");
-    result = result.replace(ifRegex, value ? "$1" : "");
-  });
-
-  return result;
-};
-
-// Default template function (unchanged)
+// Default template function
 const getDefaultTemplate = () => {
   const inv = invoice.value;
 
