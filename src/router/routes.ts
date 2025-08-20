@@ -8,7 +8,9 @@ const routes: RouteRecordRaw[] = [
   // },
   {
     path: "/",
-    redirect: "/invoices",
+    name: "InvoiceDashboard",
+    component: () => import("../pages/InvoiceDashboard.vue"),
+    // redirect: "/invoices",
   },
   {
     path: "/invoices",

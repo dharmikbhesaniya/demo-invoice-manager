@@ -1,41 +1,47 @@
 export interface InvoiceItem {
   id: string;
   name: string;
-  description?: string;
   quantity: number;
-  unitPrice: number;
+  price: number;
   total: number;
 }
 
 export interface Invoice {
-  id: string;
+  id?: string;
   invoiceNumber: string;
   companyName: string;
-  companyAddress?: string;
-  companyPhone?: string;
-  companyEmail?: string;
+  invoiceDate: Date;
   customerName: string;
   customerAddress?: string;
-  customerPhone?: string;
   customerEmail?: string;
-  date: string;
-  dueDate?: string;
+  customerPhone?: string;
   items: InvoiceItem[];
   subtotal: number;
   taxRate: number;
   taxAmount: number;
   totalAmount: number;
   additionalNotes?: string;
-  terms?: string;
+  termsAndConditions?: string;
+  type: InvoiceType;
   templateId: string;
-  status: 'draft' | 'sent' | 'paid' | 'overdue';
-  createdAt: string;
-  updatedAt: string;
+  status: InvoiceStatus;
+  createdAt?: Date;
+  updatedAt?: Date;
+  dueDate?: Date;
+  currency: string;
+  paymentMethod?: string;
 }
 
-export interface InvoiceTemplate {
-  id: string;
-  name: string;
-  description: string;
-  previewImage?: string;
+export enum InvoiceType {
+  PRODUCT_SELLING = "product_selling",
+  PRODUCT_PURCHASE = "product_purchase",
+  EMPLOYEE_SALARY = "employee_salary",
+}
+
+export enum InvoiceStatus {
+  DRAFT = "draft",
+  SENT = "sent",
+  PAID = "paid",
+  OVERDUE = "overdue",
+  CANCELLED = "cancelled",
 }
