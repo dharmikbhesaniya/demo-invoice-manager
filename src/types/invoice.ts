@@ -31,8 +31,12 @@ export enum InvoiceType {
 export interface InvoiceTemplate {
   id: string;
   name: string;
+  description: string;
   file_path: string;
   preview_url?: string;
   is_default: boolean;
+  is_active: boolean;
   created_at: string;
+  updated_at: string;
+  template_type: string;
 }

@@ -25,11 +25,11 @@ const routes: RouteRecordRaw[] = [
         component: () => import("pages/InvoicePage.vue"),
         name: "NewInvoice",
       },
-      // {
-      //   path: "/invoice/edit/:id",
-      //   component: () => import("components/invoice/InvoiceEditor.vue"),
-      //   name: "EditInvoice",
-      // },
+      {
+        path: "/invoice/edit/:id",
+        component: () => import("components/InvoiceEditor.vue"),
+        name: "EditInvoice",
+      },
       {
         path: "/templates",
         component: () => import("pages/TemplatesPage.vue"),
@@ -38,8 +38,6 @@ const routes: RouteRecordRaw[] = [
     ],
   },
 
-  // Always leave this as last one,
-  // but you can also remove it
   {
     path: "/:catchAll(.*)*",
     component: () => import("pages/ErrorNotFound.vue"),
