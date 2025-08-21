@@ -56,6 +56,19 @@
         <q-item
           clickable
           v-ripple
+          @click="$router.push('/form')"
+          active-class="text-primary"
+        >
+          <q-item-section avatar>
+            <q-icon name="add_circle" />
+          </q-item-section>
+          <q-item-section>
+            <q-item-label>Form</q-item-label>
+          </q-item-section>
+        </q-item>
+        <q-item
+          clickable
+          v-ripple
           @click="$router.push('/invoice/new')"
           active-class="text-primary"
         >

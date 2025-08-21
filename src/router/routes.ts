@@ -26,6 +26,17 @@ const routes: RouteRecordRaw[] = [
         name: "NewInvoice",
       },
       {
+        path: "/form",
+        component: () => import("pages/CustomFormsPage.vue"),
+        name: "CustomFormsPage",
+      },
+      {
+        path: "/custom-forms/create",
+        component: () =>
+          import("components/custom-forms/CustomFormBuilder.vue"),
+        name: "CreateCustomForms",
+      },
+      {
         path: "/invoice/edit/:id",
         component: () => import("components/InvoiceEditor.vue"),
         name: "EditInvoice",
