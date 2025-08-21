@@ -2,9 +2,11 @@ import { defineStore } from "pinia";
 import { useSupabase } from "src/composables/useSupabase";
 import { Invoice, InvoiceItem, InvoiceType } from "src/types/invoice";
 import { computed, ref } from "vue";
+import { useTemplateStore } from "./template";
 
 export const useInvoiceStore = defineStore("invoice", () => {
   const { supabase } = useSupabase();
+  const templateStore = useTemplateStore();
 
   // State
   const currentInvoice = ref<Invoice>({
@@ -74,7 +76,10 @@ export const useInvoiceStore = defineStore("invoice", () => {
 
       const { data, error } = await supabase
         .from("invoices")
-        .upsert(currentInvoice.value)
+        .upsert({
+          ...currentInvoice.value,
+          template_id: templateStore.selectedTemplate?.id,
+        })
         .select();
 
       if (error) throw error;
