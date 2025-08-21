@@ -18,11 +18,6 @@ export const useSupabase = () => {
 
     async uploadFile(bucket: string, filePath: string, file: File) {
       try {
-        // Ensure we have a session (optional if using public policies)
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
         const { data, error } = await supabase.storage
           .from(bucket)
           .upload(filePath, file, {

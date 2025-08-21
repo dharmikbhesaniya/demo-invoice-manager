@@ -116,12 +116,19 @@
 
     <!-- Additional Notes -->
     <q-card-section>
-      <q-input
+      <!-- <q-input
         v-model="invoice.additional_notes"
         label="Additional Notes"
         type="textarea"
         outlined
         rows="3"
+      /> -->
+      <q-editor
+        v-model="(invoice.additional_notes as string)"
+        label="Additional Notes"
+        outlined
+        rows="3"
+        min-height="5rem"
       />
 
       <q-input
